@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Great Puzzles from the Past">
+    <title>Great Puzzles from the Past</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Quicksand:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    <div id="app">
+
+        <!-- Menu Screen -->
+        <div id="menu-screen" class="screen active">
+            <div class="menu-container">
+                <div class="menu-ornament">✦ ✦ ✦</div>
+                <h1 class="game-title">Great Puzzles from the Past</h1>
+                <p class="game-subtitle">A World of Puzzles</p>
+                <div class="menu-box-art">🌍</div>
+                <div class="menu-buttons">
+                    <button class="btn btn-primary" id="btn-continue" style="display:none;">Continue</button>
+                    <button class="btn btn-primary" id="btn-new-game">New Game</button>
+                    <button class="btn btn-secondary" id="btn-how-to-play">How to Play</button>
+                    <button class="btn btn-icon" id="btn-settings">⚙️ Settings</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Map Screen -->
+        <div id="map-screen" class="screen">
+            <header class="screen-header">
+                <button class="btn-back" id="btn-map-back">‹</button>
+                <h2>Choose a Destination</h2>
+                <div class="header-spacer"></div>
+            </header>
+            <div class="locations-grid" id="locations-grid"></div>
+        </div>
+
+        <!-- Location Screen -->
+        <div id="location-screen" class="screen">
+            <header class="screen-header">
+                <button class="btn-back" id="btn-location-back">‹</button>
+                <h2 id="location-title"></h2>
+                <div class="header-spacer"></div>
+            </header>
+            <div class="location-hero" id="location-hero"></div>
+            <div class="puzzles-list" id="puzzles-list"></div>
+        </div>
+
+        <!-- Puzzle Screen -->
+        <div id="puzzle-screen" class="screen">
+            <header class="puzzle-header">
+                <button class="btn-back" id="btn-puzzle-back">‹</button>
+                <div class="puzzle-info">
+                    <span id="puzzle-moves">Moves: 0</span>
+                    <span id="puzzle-timer">0:00</span>
+                </div>
+                <button class="btn-audio" id="btn-toggle-audio">🔊</button>
+            </header>
+            <div class="puzzle-area" id="puzzle-area">
+                <div class="puzzle-board" id="puzzle-board"></div>
+                <div class="puzzle-tray" id="puzzle-tray"></div>
+            </div>
+            <div class="puzzle-hint-bar">
+                <button class="btn btn-hint" id="btn-hint">👁 Peek</button>
+            </div>
+        </div>
+
+        <!-- Victory Screen -->
+        <div id="victory-screen" class="screen">
+            <div class="victory-container">
+                <div class="victory-sparkles" id="victory-sparkles"></div>
+                <h2 class="victory-title">✨ Puzzle Complete! ✨</h2>
+                <div class="victory-image-frame">
+                    <img id="victory-image" class="victory-image" alt="Completed puzzle">
+                </div>
+                <div class="victory-stars" id="victory-stars"></div>
+                <div class="victory-stats">
+                    <div class="stat"><span class="stat-label">Moves</span><span class="stat-value" id="victory-moves">0</span></div>
+                    <div class="stat"><span class="stat-label">Time</span><span class="stat-value" id="victory-time">0:00</span></div>
+                </div>
+                <div class="victory-buttons">
+                    <button class="btn btn-primary" id="btn-next-puzzle">Next Puzzle</button>
+                    <button class="btn btn-secondary" id="btn-back-to-map">Back to Map</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Help Screen -->
+        <div id="help-screen" class="screen">
+            <header class="screen-header">
+                <button class="btn-back" id="btn-help-back">‹</button>
+                <h2>How to Play</h2>
+                <div class="header-spacer"></div>
+            </header>
+            <div class="help-content">
+                <div class="help-section">
+                    <div class="help-icon">🔄</div>
+                    <h3>Rotation Puzzle</h3>
+                    <p>Each tile has been randomly rotated. Tap a tile to rotate it 90° clockwise. Align all tiles to reveal the picture!</p>
+                </div>
+                <div class="help-section">
+                    <div class="help-icon">🔲</div>
+                    <h3>Slider Puzzle</h3>
+                    <p>One tile is missing! Tap a tile next to the empty space to slide it. Arrange all tiles to complete the image.</p>
+                </div>
+                <div class="help-section">
+                    <div class="help-icon">🧩</div>
+                    <h3>Jigsaw Puzzle</h3>
+                    <p>Drag pieces from the tray onto the board. They'll snap into place when you're close enough. Complete the picture!</p>
+                </div>
+                <div class="help-section">
+                    <div class="help-icon">🔍</div>
+                    <h3>Lens Puzzle</h3>
+                    <p>The image is hidden in darkness! Drag your finger to move the lens and peek at the tiles. Tap two tiles to swap them. Use memory and the lens to solve it!</p>
+                </div>
+                <div class="help-section">
+                    <div class="help-icon">⭐</div>
+                    <h3>Stars & Progress</h3>
+                    <p>Earn up to 3 stars per puzzle based on speed. Complete all puzzles in a location to unlock the next destination!</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Image Peek Overlay -->
+        <div id="peek-overlay" class="peek-overlay">
+            <img id="peek-image" class="peek-image" alt="Hint">
+        </div>
+
+        <!-- Settings Modal -->
+        <div id="settings-modal" class="settings-modal">
+            <div class="settings-overlay" id="settings-overlay"></div>
+            <div class="settings-panel">
+                <div class="settings-header">
+                    <h3>Settings</h3>
+                    <button class="btn-close" id="btn-settings-close">✕</button>
+                </div>
+                <div class="settings-content">
+                    <div class="setting-group">
+                        <label class="setting-label">🎵 Music Volume</label>
+                        <div class="slider-row">
+                            <input type="range" min="0" max="100" value="25" id="slider-music" class="volume-slider">
+                            <span class="slider-value" id="val-music">25%</span>
+                        </div>
+                    </div>
+                    <div class="setting-group">
+                        <label class="setting-label">🔊 Effects Volume</label>
+                        <div class="slider-row">
+                            <input type="range" min="0" max="100" value="50" id="slider-sfx" class="volume-slider">
+                            <span class="slider-value" id="val-sfx">50%</span>
+                        </div>
+                    </div>
+                    <div class="settings-divider"></div>
+                    <div class="setting-group">
+                        <label class="setting-label">Music Source</label>
+                        <div class="source-buttons">
+                            <button class="source-btn active" id="src-default">🎵 Built-in</button>
+                            <button class="source-btn" id="src-spotify">🟢 Spotify</button>
+                        </div>
+                        <p class="setting-note" id="spotify-note" style="display:none">
+                            Plays curated Spotify tracks for each location. If you're logged into Spotify in this browser, you'll hear full songs — otherwise 30-second previews.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Spotify Embed (hidden, used when Spotify source active) -->
+        <div id="spotify-container" class="spotify-container"></div>
+
+    </div>
+
+    <script src="https://open.spotify.com/embed/iframe-api/v1" async></script>
+    <script src="js/audio.js"></script>
+    <script src="js/data/levels.js"></script>
+    <script src="js/puzzles/rotation.js"></script>
+    <script src="js/puzzles/slider.js"></script>
+    <script src="js/puzzles/lens.js"></script>
+    <script src="js/puzzles/jigsaw.js"></script>
+    <script src="js/main.js"></script>
+</body>
+</html>
