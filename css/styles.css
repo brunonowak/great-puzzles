@@ -995,32 +995,39 @@ body {
     width: 100%;
 }
 
-/* --- Lens Puzzle --- */
-.lens-circle {
-    position: absolute;
-    width: 140px;
-    height: 140px;
-    border-radius: 50%;
-    border: 2px solid rgba(212, 168, 67, 0.5);
-    box-shadow: 0 0 0 2000px rgba(0, 0, 0, 0.78);
+/* --- Image Hole Puzzle (Lens) --- */
+.hole-slot {
+    background: rgba(0, 0, 0, 0.75);
+    border: 1px dashed rgba(212, 168, 67, 0.1);
+    transition: all 0.4s ease;
+}
+
+.hole-slot.hole-revealed {
+    border-color: transparent;
+    background: transparent;
+    animation: holeReveal 0.5s ease forwards;
+}
+
+@keyframes holeReveal {
+    0% { opacity: 0.5; transform: scale(0.9); }
+    50% { opacity: 1; transform: scale(1.03); }
+    100% { opacity: 1; transform: scale(1); }
+}
+
+.hole-piece {
+    border: 1.5px solid rgba(212, 168, 67, 0.4) !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+    transition: opacity 0.2s ease, transform 0.15s ease;
+}
+
+.hole-piece:active {
+    transform: scale(1.05);
+}
+
+.hole-piece.placed {
+    opacity: 0 !important;
     pointer-events: none;
-    z-index: 5;
-    transition: box-shadow 0.4s ease;
-}
-
-.lens-tile {
-    position: relative;
-    z-index: 1;
-}
-
-.lens-tile.selected {
-    box-shadow: inset 0 0 0 3px var(--gold) !important;
-    z-index: 3;
-    filter: brightness(1.1);
-}
-
-.lens-tile.correct {
-    box-shadow: inset 0 0 0 2px rgba(78, 204, 163, 0.5) !important;
+    position: absolute;
 }
 
 /* Prevent text selection during puzzles */

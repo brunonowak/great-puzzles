@@ -1,203 +1,253 @@
 /* ============================================
-   Great Puzzles from the Past — Lens Puzzle Engine
-   Peek through a magnifying lens to see the image,
-   then swap tiles to solve the puzzle from memory.
+   Great Puzzles from the Past — Image Hole Puzzle
+   Inspired by Pandora's Box "Image Hole" mechanic.
+   
+   The full image is hidden behind a dark overlay.
+   Shaped pieces (showing fragments of the image)
+   appear in a tray. Drag each piece over the board;
+   when it's near its correct position, it snaps in
+   and reveals that section of the image.
    ============================================ */
 
 class LensPuzzle {
-    constructor(board, imageUrl, gridSize, onMove, onWin) {
+    constructor(board, tray, imageUrl, gridSize, onMove, onWin) {
         this.board = board;
+        this.tray = tray;
         this.imageUrl = imageUrl;
         this.gridSize = gridSize;
         this.onMove = onMove;
         this.onWin = onWin;
-        this.tiles = [];
-        this.positions = [];   // positions[gridPos] = tileId
-        this.selectedPos = null;
+        this.slots = [];
+        this.pieces = [];
+        this.placed = new Set();
         this.solved = false;
-        this.lensEl = null;
+        this.dragState = null;
+        this.boardRect = null;
         this.tileSize = 0;
+        this.boardSize = 0;
 
-        this._boundMove = this._onPointerMove.bind(this);
-        this._boundEnd = this._onPointerEnd.bind(this);
+        this._boundDragMove = this._onDragMove.bind(this);
+        this._boundDragEnd = this._onDragEnd.bind(this);
     }
 
     async init() {
-        this._setup();
-        this._shuffle();
-        this._render();
-        this._createLens();
-        this._bindEvents();
+        this.tray.classList.add('active');
+        this._buildBoard();
+        this._buildPieces();
+        this._bindGlobalEvents();
     }
 
-    _setup() {
-        const total = this.gridSize * this.gridSize;
-        this.positions = Array.from({ length: total }, (_, i) => i);
-    }
+    /* --- Board: dark grid with hidden image underneath --- */
 
-    _shuffle() {
-        // Fisher-Yates shuffle
-        for (let i = this.positions.length - 1; i > 0; i--) {
-            const j = Math.floor(Math.random() * (i + 1));
-            [this.positions[i], this.positions[j]] = [this.positions[j], this.positions[i]];
-        }
-        // Ensure not already solved
-        if (this.positions.every((v, i) => v === i)) {
-            [this.positions[0], this.positions[1]] = [this.positions[1], this.positions[0]];
-        }
-    }
-
-    _render() {
+    _buildBoard() {
         this.board.innerHTML = '';
+        this.boardSize = this._getBoardSize();
+        this.tileSize = Math.floor((this.boardSize - (this.gridSize + 1) * 2) / this.gridSize);
+
+        this.board.style.width = this.boardSize + 'px';
+        this.board.style.height = this.boardSize + 'px';
         this.board.style.gridTemplateColumns = `repeat(${this.gridSize}, 1fr)`;
         this.board.style.gridTemplateRows = `repeat(${this.gridSize}, 1fr)`;
         this.board.style.position = 'relative';
-        this.board.style.overflow = 'hidden';
 
-        const boardSize = this._getBoardSize();
-        this.board.style.width = boardSize + 'px';
-        this.board.style.height = boardSize + 'px';
-
-        this.tileSize = Math.floor((boardSize - (this.gridSize + 1) * 2) / this.gridSize);
-        this.tiles = [];
-
-        for (let pos = 0; pos < this.gridSize * this.gridSize; pos++) {
-            const tileId = this.positions[pos];
-            const origRow = Math.floor(tileId / this.gridSize);
-            const origCol = tileId % this.gridSize;
-
-            const tile = document.createElement('div');
-            tile.className = 'puzzle-tile lens-tile';
-            tile.style.width = this.tileSize + 'px';
-            tile.style.height = this.tileSize + 'px';
-            tile.style.backgroundImage = `url('${this.imageUrl}')`;
-            tile.style.backgroundSize = `${this.tileSize * this.gridSize}px ${this.tileSize * this.gridSize}px`;
-            tile.style.backgroundPosition = `-${origCol * this.tileSize}px -${origRow * this.tileSize}px`;
-
-            tile.addEventListener('click', () => this._onTileTap(pos));
-            tile.addEventListener('touchend', (e) => {
-                e.preventDefault();
-                this._onTileTap(pos);
-            });
-
-            tile.dataset.pos = pos;
-            this.tiles[pos] = tile;
-            this.board.appendChild(tile);
+        for (let i = 0; i < this.gridSize * this.gridSize; i++) {
+            const slot = document.createElement('div');
+            slot.className = 'board-slot hole-slot';
+            slot.style.width = this.tileSize + 'px';
+            slot.style.height = this.tileSize + 'px';
+            slot.dataset.index = i;
+            this.slots[i] = slot;
+            this.board.appendChild(slot);
         }
     }
 
-    _createLens() {
-        this.lensEl = document.createElement('div');
-        this.lensEl.className = 'lens-circle';
-        // Start off-screen
-        this.lensEl.style.left = '-200px';
-        this.lensEl.style.top = '-200px';
-        this.board.appendChild(this.lensEl);
+    /* --- Pieces: image fragments in a tray --- */
+
+    _buildPieces() {
+        this.tray.innerHTML = '';
+        const total = this.gridSize * this.gridSize;
+        const indices = Array.from({ length: total }, (_, i) => i);
+
+        // Shuffle
+        for (let i = indices.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [indices[i], indices[j]] = [indices[j], indices[i]];
+        }
+
+        const pieceDisplaySize = Math.min(this.tileSize, 65);
+
+        indices.forEach(index => {
+            const row = Math.floor(index / this.gridSize);
+            const col = index % this.gridSize;
+
+            const piece = document.createElement('div');
+            piece.className = 'jigsaw-piece hole-piece';
+            piece.style.width = pieceDisplaySize + 'px';
+            piece.style.height = pieceDisplaySize + 'px';
+            piece.style.backgroundImage = `url('${this.imageUrl}')`;
+            piece.style.backgroundSize = `${pieceDisplaySize * this.gridSize}px ${pieceDisplaySize * this.gridSize}px`;
+            piece.style.backgroundPosition = `-${col * pieceDisplaySize}px -${row * pieceDisplaySize}px`;
+            piece.style.borderRadius = '6px';
+            piece.dataset.index = index;
+
+            // Touch
+            piece.addEventListener('touchstart', (e) => this._onDragStart(e), { passive: false });
+            // Mouse
+            piece.addEventListener('mousedown', (e) => this._onDragStart(e));
+
+            this.pieces[index] = piece;
+            this.tray.appendChild(piece);
+        });
     }
 
-    _bindEvents() {
-        this.board.addEventListener('touchmove', this._boundMove, { passive: false });
-        this.board.addEventListener('touchstart', this._boundMove, { passive: false });
-        this.board.addEventListener('mousemove', this._boundMove);
-        this.board.addEventListener('touchend', this._boundEnd);
-        this.board.addEventListener('mouseleave', this._boundEnd);
+    /* --- Drag & Drop --- */
+
+    _bindGlobalEvents() {
+        document.addEventListener('touchmove', this._boundDragMove, { passive: false });
+        document.addEventListener('touchend', this._boundDragEnd);
+        document.addEventListener('mousemove', this._boundDragMove);
+        document.addEventListener('mouseup', this._boundDragEnd);
     }
 
-    _onPointerMove(e) {
+    _onDragStart(e) {
         if (this.solved) return;
+        const piece = e.target.closest('.hole-piece');
+        if (!piece || piece.classList.contains('placed')) return;
+        e.preventDefault();
+
+        const touch = e.touches ? e.touches[0] : e;
+
+        // Create floating clone at board tile size
+        const clone = document.createElement('div');
+        clone.className = 'hole-piece-dragging';
+        clone.style.position = 'fixed';
+        clone.style.width = this.tileSize + 'px';
+        clone.style.height = this.tileSize + 'px';
+        clone.style.borderRadius = '4px';
+        clone.style.border = '2px solid rgba(212, 168, 67, 0.6)';
+        clone.style.boxShadow = '0 8px 25px rgba(0,0,0,0.5)';
+        clone.style.zIndex = '1000';
+        clone.style.pointerEvents = 'none';
+        clone.style.transition = 'none';
+
+        const index = parseInt(piece.dataset.index);
+        const row = Math.floor(index / this.gridSize);
+        const col = index % this.gridSize;
+        clone.style.backgroundImage = `url('${this.imageUrl}')`;
+        clone.style.backgroundSize = `${this.tileSize * this.gridSize}px ${this.tileSize * this.gridSize}px`;
+        clone.style.backgroundPosition = `-${col * this.tileSize}px -${row * this.tileSize}px`;
+
+        document.body.appendChild(clone);
+
+        clone.style.left = (touch.clientX - this.tileSize / 2) + 'px';
+        clone.style.top = (touch.clientY - this.tileSize / 2) + 'px';
+
+        piece.style.opacity = '0.3';
+
+        this.dragState = { piece, clone, index };
+        this.boardRect = this.board.getBoundingClientRect();
+        this._clearHighlights();
+    }
+
+    _onDragMove(e) {
+        if (!this.dragState) return;
         e.preventDefault();
         const touch = e.touches ? e.touches[0] : e;
-        const rect = this.board.getBoundingClientRect();
-        const x = touch.clientX - rect.left;
-        const y = touch.clientY - rect.top;
+        const clone = this.dragState.clone;
+        clone.style.left = (touch.clientX - this.tileSize / 2) + 'px';
+        clone.style.top = (touch.clientY - this.tileSize / 2) + 'px';
 
-        const size = 140;
-        this.lensEl.style.left = (x - size / 2) + 'px';
-        this.lensEl.style.top = (y - size / 2) + 'px';
+        this._clearHighlights();
+        const slotIdx = this._getSlotUnder(touch.clientX, touch.clientY);
+        if (slotIdx !== null && !this.placed.has(slotIdx)) {
+            this.slots[slotIdx].classList.add('highlight');
+        }
     }
 
-    _onPointerEnd() {
-        if (this.solved) return;
-        this.lensEl.style.left = '-200px';
-        this.lensEl.style.top = '-200px';
-    }
+    _onDragEnd(e) {
+        if (!this.dragState) return;
+        const touch = e.changedTouches ? e.changedTouches[0] : e;
+        const { piece, clone, index } = this.dragState;
 
-    _onTileTap(pos) {
-        if (this.solved) return;
+        clone.remove();
+        this._clearHighlights();
 
-        if (this.selectedPos === null) {
-            // First tile selected
-            this.selectedPos = pos;
-            this.tiles[pos].classList.add('selected');
-        } else if (this.selectedPos === pos) {
-            // Deselect
-            this.tiles[pos].classList.remove('selected');
-            this.selectedPos = null;
-        } else {
-            // Swap the two tiles
-            const pos1 = this.selectedPos;
-            const pos2 = pos;
+        const slotIdx = this._getSlotUnder(touch.clientX, touch.clientY);
 
-            [this.positions[pos1], this.positions[pos2]] =
-                [this.positions[pos2], this.positions[pos1]];
-
-            this._updateTileAt(pos1);
-            this._updateTileAt(pos2);
-
-            this.tiles[pos1].classList.remove('selected');
-            this.selectedPos = null;
-
-            this.onMove();
-            this._updateCorrectMarkers();
+        if (slotIdx === index && !this.placed.has(index)) {
+            // Correct slot! Reveal this section
+            this._revealSlot(index);
+            piece.classList.add('placed');
+            this.placed.add(index);
+            this.onMove(true); // true = snap
             this._checkWin();
+        } else {
+            // Wrong slot — return to tray
+            piece.style.opacity = '1';
+            this.onMove(false);
         }
+
+        this.dragState = null;
     }
 
-    _updateCorrectMarkers() {
-        for (let pos = 0; pos < this.positions.length; pos++) {
-            if (this.positions[pos] === pos) {
-                this.tiles[pos].classList.add('correct');
-            } else {
-                this.tiles[pos].classList.remove('correct');
-            }
-        }
+    /* --- Reveal a correctly placed piece --- */
+
+    _revealSlot(index) {
+        const slot = this.slots[index];
+        const row = Math.floor(index / this.gridSize);
+        const col = index % this.gridSize;
+
+        slot.style.backgroundImage = `url('${this.imageUrl}')`;
+        slot.style.backgroundSize = `${this.tileSize * this.gridSize}px ${this.tileSize * this.gridSize}px`;
+        slot.style.backgroundPosition = `-${col * this.tileSize}px -${row * this.tileSize}px`;
+        slot.classList.add('filled');
+        slot.classList.add('hole-revealed');
     }
 
-    _updateTileAt(pos) {
-        const tileId = this.positions[pos];
-        const origRow = Math.floor(tileId / this.gridSize);
-        const origCol = tileId % this.gridSize;
-        this.tiles[pos].style.backgroundPosition =
-            `-${origCol * this.tileSize}px -${origRow * this.tileSize}px`;
+    /* --- Helpers --- */
+
+    _getSlotUnder(x, y) {
+        if (!this.boardRect) return null;
+        const relX = x - this.boardRect.left - 2;
+        const relY = y - this.boardRect.top - 2;
+        if (relX < 0 || relY < 0) return null;
+
+        const col = Math.floor(relX / (this.tileSize + 2));
+        const row = Math.floor(relY / (this.tileSize + 2));
+        if (col < 0 || row < 0 || col >= this.gridSize || row >= this.gridSize) return null;
+
+        return row * this.gridSize + col;
+    }
+
+    _clearHighlights() {
+        this.slots.forEach(s => s.classList.remove('highlight'));
     }
 
     _getBoardSize() {
         const container = this.board.parentElement;
         const maxWidth = container.clientWidth - 32;
-        const maxHeight = container.clientHeight - 80;
-        return Math.min(maxWidth, maxHeight, 500);
+        const maxHeight = container.clientHeight - 220;
+        return Math.min(maxWidth, maxHeight, 450);
     }
 
     _checkWin() {
-        if (this.positions.every((tileId, pos) => tileId === pos)) {
+        if (this.placed.size === this.gridSize * this.gridSize) {
             this.solved = true;
-            // Remove lens darkness — reveal full image
-            if (this.lensEl) {
-                this.lensEl.style.boxShadow = 'none';
-                this.lensEl.style.border = 'none';
-            }
             setTimeout(() => this.onWin(), 500);
         }
     }
 
     destroy() {
-        this.board.removeEventListener('touchmove', this._boundMove);
-        this.board.removeEventListener('touchstart', this._boundMove);
-        this.board.removeEventListener('mousemove', this._boundMove);
-        this.board.removeEventListener('touchend', this._boundEnd);
-        this.board.removeEventListener('mouseleave', this._boundEnd);
+        document.removeEventListener('touchmove', this._boundDragMove);
+        document.removeEventListener('touchend', this._boundDragEnd);
+        document.removeEventListener('mousemove', this._boundDragMove);
+        document.removeEventListener('mouseup', this._boundDragEnd);
         this.board.innerHTML = '';
-        this.tiles = [];
-        this.lensEl = null;
+        this.tray.innerHTML = '';
+        this.tray.classList.remove('active');
+        this.pieces = [];
+        this.slots = [];
+        this.placed.clear();
+        this.dragState = null;
     }
 }

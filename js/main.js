@@ -334,7 +334,7 @@ class PuzzleGame {
                 this.currentPuzzle = new JigsawPuzzle(board, tray, this.currentImage, puzzleData.gridSize, onMove, onWin);
                 break;
             case 'lens':
-                this.currentPuzzle = new LensPuzzle(board, this.currentImage, puzzleData.gridSize, onMove, onWin);
+                this.currentPuzzle = new LensPuzzle(board, tray, this.currentImage, puzzleData.gridSize, onMove, onWin);
                 break;
         }
 
