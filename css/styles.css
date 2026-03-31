@@ -996,38 +996,32 @@ body {
 }
 
 /* --- Image Hole Puzzle (Lens) --- */
-.hole-slot {
-    background: rgba(0, 0, 0, 0.75);
-    border: 1px dashed rgba(212, 168, 67, 0.1);
-    transition: all 0.4s ease;
-}
-
-.hole-slot.hole-revealed {
-    border-color: transparent;
-    background: transparent;
-    animation: holeReveal 0.5s ease forwards;
-}
-
-@keyframes holeReveal {
-    0% { opacity: 0.5; transform: scale(0.9); }
-    50% { opacity: 1; transform: scale(1.03); }
-    100% { opacity: 1; transform: scale(1); }
-}
-
 .hole-piece {
-    border: 1.5px solid rgba(212, 168, 67, 0.4) !important;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+    cursor: grab;
     transition: opacity 0.2s ease, transform 0.15s ease;
+    touch-action: none;
+    background-color: #1a1025;
 }
 
 .hole-piece:active {
-    transform: scale(1.05);
+    cursor: grabbing;
+    transform: scale(1.08);
 }
 
 .hole-piece.placed {
     opacity: 0 !important;
     pointer-events: none;
     position: absolute;
+}
+
+.hole-board-piece {
+    pointer-events: none;
+}
+
+@keyframes holeReveal {
+    0% { opacity: 0; transform: scale(0.7); }
+    60% { opacity: 1; transform: scale(1.06); }
+    100% { opacity: 1; transform: scale(1); }
 }
 
 /* Prevent text selection during puzzles */
